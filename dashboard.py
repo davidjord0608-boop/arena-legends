@@ -41,7 +41,20 @@ if st.button("Analyser le marché", type="primary", disabled=health is None):
 st.divider()
 st.subheader("Contrôle opérateur")
 st.warning("Avant toute activation automatique réelle : backtests, simulation prolongée, testnet Binance, compte démo MT5, vérification des coûts et validation humaine des limites.")
-if st.button("Arrêt d'urgence (désactiver l'interface)", type="secondary"):
-    st.session_state["emergency_stop"] = True
-if st.session_state.get("emergency_stop"):
-    st.error("ARRÊT D'URGENCE INTERFACE ACTIVÉ — aucun ordre ne doit être envoyé.")
+st.write("Arrêt d'urgence côté API :")
+if st.button("ACTIVER L'ARRÊT D'URGENCE", type="secondary"):
+    try:
+        requests.post(f"{api}/control/kill-switch", params={"enabled": "true"}, timeout=5).raise_for_status()
+        st.error("Arrêt d'urgence activé côté API.")
+    except Exception as e:
+        st.error(f"Impossible d'activer le verrou : {e}")
+if st.button("Désactiver l'arrêt d'urgence"):
+    try:
+        requests.post(f"{api}/control/kill-switch", params={"enabled": "false"}, timeout=5).raise_for_status()
+        st.success("Verrou d'urgence désactivé. Le mode reste PAPER.")
+    except Exception as e:
+        st.error(f"Impossible de modifier le verrou : {e}")
+try:
+    st.json(requests.get(f"{api}/control/status", timeout=4).json())
+except Exception:
+    st.caption("État du contrôle indisponible.")
